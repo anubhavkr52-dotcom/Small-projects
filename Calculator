@@ -1,0 +1,183 @@
+import tkinter as tk
+from tkinter import messagebox
+
+class Calculator:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Standard Calculator")
+        self.root.geometry("300x400")
+        self.root.resizable(False, False)
+        self.root.configure(bg="#2c3e50")
+        
+        # Variables
+        self.current = "0"
+        self.previous = ""
+        self.operator = ""
+        self.should_reset = True
+        
+        self.create_widgets()
+    
+    def create_widgets(self):
+        # Display
+        self.display = tk.Entry(
+            self.root, 
+            font=("Arial", 20, "bold"),
+            bg="#ecf0f1", 
+            fg="#2c3e50",
+            justify="right",
+            bd=0,
+            readonlybackground="#ecf0f1"
+        )
+        self.display.grid(row=0, column=0, columnspan=4, padx=5, pady=10, sticky="ew")
+        self.display.insert(0, "0")
+        self.display.config(state="readonly")
+        
+        # Button layout
+        buttons = [
+            ('C', 1, 0), ('±', 1, 1), ('%', 1, 2), ('÷', 1, 3),
+            ('7', 2, 0), ('8', 2, 1), ('9', 2, 2), ('×', 2, 3),
+            ('4', 3, 0), ('5', 3, 1), ('6', 3, 2), ('-', 3, 3),
+            ('1', 4, 0), ('2', 4, 1), ('3', 4, 2), ('+', 4, 3),
+            ('0', 5, 0), ('.', 5, 2), ('=', 5, 3)
+        ]
+        
+        for (text, row, col) in buttons:
+            if text == '0':
+                # 0 takes two columns
+                btn = tk.Button(
+                    self.root, text=text, font=("Arial", 16, "bold"),
+                    bg="#3498db", fg="white", bd=0, padx=30, pady=15,
+                    command=lambda t=text: self.button_click(t)
+                )
+                btn.grid(row=row, column=col, columnspan=2, padx=2, pady=2, sticky="nsew")
+            elif col == 3 and text != '=':
+                # Operator buttons
+                btn = tk.Button(
+                    self.root, text=text, font=("Arial", 16, "bold"),
+                    bg="#e74c3c", fg="white", bd=0, padx=15, pady=15,
+                    command=lambda t=text: self.button_click(t)
+                )
+                btn.grid(row=row, column=col, padx=2, pady=2, sticky="nsew")
+            elif text == '=':
+                # Equals button (two rows)
+                btn = tk.Button(
+                    self.root, text=text, font=("Arial", 16, "bold"),
+                    bg="#27ae60", fg="white", bd=0, padx=15, pady=30,
+                    command=self.calculate
+                )
+                btn.grid(row=row, column=col, rowspan=2, padx=2, pady=2, sticky="nsew")
+            else:
+                # Number buttons
+                btn = tk.Button(
+                    self.root, text=text, font=("Arial", 16, "bold"),
+                    bg="#95a5a6", fg="white", bd=0, padx=15, pady=15,
+                    command=lambda t=text: self.button_click(t)
+                )
+                btn.grid(row=row, column=col, padx=2, pady=2, sticky="nsew")
+        
+        # Configure grid weights
+        for i in range(6):
+            self.root.grid_rowconfigure(i, weight=1)
+        for i in range(4):
+            self.root.grid_columnconfigure(i, weight=1)
+    
+    def button_click(self, char):
+        if char.isdigit() or char == '.':
+            self.input_number(char)
+        elif char in '+-×÷':
+            self.input_operator(char)
+        elif char == 'C':
+            self.clear()
+        elif char == '±':
+            self.toggle_sign()
+        elif char == '%':
+            self.percentage()
+    
+    def input_number(self, num):
+        if self.should_reset or self.current == "0":
+            self.current = num
+            self.should_reset = False
+        else:
+            if num == '.' and '.' in self.current:
+                return
+            self.current += num
+        self.update_display()
+    
+    def input_operator(self, op):
+        if self.operator and not self.should_reset:
+            self.calculate()
+        
+        self.previous = self.current
+        self.operator = op
+        self.should_reset = True
+    
+    def calculate(self):
+        if self.previous == "" or self.operator == "" or self.should_reset:
+            return
+        
+        try:
+            prev = float(self.previous)
+            curr = float(self.current)
+            
+            if self.operator == '+':
+                result = prev + curr
+            elif self.operator == '-':
+                result = prev - curr
+            elif self.operator == '×':
+                result = prev * curr
+            elif self.operator == '÷':
+                if curr == 0:
+                    messagebox.showerror("Error", "Cannot divide by zero!")
+                    self.clear()
+                    return
+                result = prev / curr
+            
+            # Format result
+            if result == int(result):
+                self.current = str(int(result))
+            else:
+                self.current = str(round(result, 10)).rstrip('0').rstrip('.')
+            
+            self.update_display()
+            self.previous = ""
+            self.operator = ""
+            self.should_reset = True
+            
+        except ValueError:
+            messagebox.showerror("Error", "Invalid calculation!")
+            self.clear()
+    
+    def clear(self):
+        self.current = "0"
+        self.previous = ""
+        self.operator = ""
+        self.should_reset = True
+        self.update_display()
+    
+    def toggle_sign(self):
+        if self.current == "0":
+            return
+        if self.current.startswith('-'):
+            self.current = self.current[1:]
+        else:
+            self.current = '-' + self.current
+        self.update_display()
+    
+    def percentage(self):
+        try:
+            self.current = str(float(self.current) / 100)
+            self.update_display()
+        except ValueError:
+            pass
+    
+    def update_display(self):
+        self.display.config(state="normal")
+        self.display.delete(0, tk.END)
+        self.display.insert(0, self.current)
+        self.display.config(state="readonly")
+
+# Run the calculator
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = Calculator(root)
+    root.mainloop()
